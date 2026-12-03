@@ -1,0 +1,11 @@
+const p=require('/downloads/datatool/node_modules/puppeteer-core');
+(async()=>{const b=await p.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox'],headless:'new'});
+const pg=await b.newPage();await pg.setViewport({width:390,height:844,isMobile:true,deviceScaleFactor:2});
+const errs=[];pg.on('pageerror',e=>errs.push(e.message));
+await pg.goto('https://ahmedelhadad5699-eg.github.io/video-analytics/',{waitUntil:'networkidle0'});await new Promise(r=>setTimeout(r,2500));
+console.log(await pg.$eval('#fname',e=>e.textContent),'|',await pg.$eval('#vkpis',e=>e.innerText.replace(/\n/g,' ')));
+console.log('overflowX',await pg.evaluate(()=>document.documentElement.scrollWidth>innerWidth));
+await pg.screenshot({path:'/downloads/vidsite/live_phone_top.png'});
+await (await pg.$('#vrec')).screenshot({path:'/downloads/vidsite/live_phone_rec.png'});
+await (await pg.$('#vcharts')).screenshot({path:'/downloads/vidsite/live_phone_charts.png'});
+console.log('ERR',errs);await b.close()})();

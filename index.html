@@ -43,7 +43,8 @@ input[type=text],select{font:inherit;padding:9px;border:1px solid #cbd5e1;border
 .hide{display:none}
 #ans{margin-top:12px}
 label.opt{display:flex;gap:6px;align-items:center}
-@media(max-width:640px){main{padding:10px}.card{padding:12px}header{padding:12px}header h1{font-size:18px}.grid{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,1fr)}.kpi b{font-size:20px}#vmap{display:block;margin-top:6px;white-space:normal}header .row button{padding:7px 10px;font-size:13px}table{font-size:12px}th,td{white-space:normal}.scroll{max-height:260px}#q{min-width:0;width:100%}}
+select{max-width:100%}html,body{overflow-x:hidden}
+@media(max-width:640px){select{width:100%}.grid>div{min-width:0}main{padding:10px}.card{padding:12px}header{padding:12px}header h1{font-size:18px}.grid{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,1fr)}.kpi b{font-size:20px}#vmap{display:block;margin-top:6px;white-space:normal}header .row button{padding:7px 10px;font-size:13px}table{font-size:12px}th,td{white-space:normal}.scroll{max-height:260px}#q{min-width:0;width:100%}}
 @media print{header,#drop,.noprint,button{display:none!important}.card{box-shadow:none;break-inside:avoid}body{background:#fff}}
 </style>
 </head>
