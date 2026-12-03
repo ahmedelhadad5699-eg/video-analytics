@@ -1,7 +1,7 @@
 """Refresh data/videos.csv from public YouTube RSS feeds (no API key, stdlib only).
 Keeps old rows (the feed only returns the latest 15 videos) and updates views and likes by video id."""
 import csv, json, re, html, urllib.request, datetime, os
-CHANNELS = {"بداية التاريخ": "UCg9p4IAeHj3YRNLc60vMHAw", "قصص ستيكو": "UCNc9hwEBr273EhWDHeQwrbw"}
+CHANNELS = {"بداية التاريخ": "UCg9p4IAeHj3YRNLc60vMHAw", "قصص ستيكو": "UCNc9hwEBr273EhWDHeQwrbw", "على قد الراتب": "UCa4Y-NihgncLHwgDwm9r4Tw"}
 HEAD = ["المعرف", "العنوان", "المنصة", "التصنيف", "تاريخ النشر", "ساعة النشر", "المشاهدات", "الإعجابات", "المدة بالثواني"]
 path = os.path.join(os.path.dirname(__file__), "..", "data", "videos.csv")
 rows = {}
