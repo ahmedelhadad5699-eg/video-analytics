@@ -316,7 +316,9 @@ loadReal();
 /* ---------- Facebook vs YouTube ---------- */
 const FM={title:/عنوان|title|caption|text|post|منشور|وصف/i,views:/مشاهد|views|plays/i,impr:/ظهور|impression|reach|وصول/i,likes:/اعجاب|إعجاب|like|reaction|تفاعل/i,comments:/تعليق|comment/i,date:/تاريخ|date/i,time:/وقت|time|ساعة|hour/i};
 function fbMap(cols){const m={},u=new Set();for(const k of ["title","views","impr","likes","comments","date","time"]){const c=cols.find(c=>!u.has(c)&&FM[k].test(c));if(c){m[k]=c;u.add(c)}}return m}
-const epOf=t=>{const m=String(t).replace(/[٠-٩]/g,d=>AR_DIG.indexOf(d)).match(/(?:الحلقه|الحلقة|episode|ep\.?)\s*(\d+)/i);return m?+m[1]:null};
+const ORD={"الاولي":1,"الثانيه":2,"الثالثه":3,"الرابعه":4,"الخامسه":5};
+const epOf=t=>{const raw=String(t).replace(/[٠-٩]/g,d=>AR_DIG.indexOf(d));let m=raw.match(/(?:الحلقه|الحلقة|episode|ep\.?)\s*(\d+)/i);if(m)return +m[1];
+  m=norm(raw).match(/الحلقه\s+(الاولي|الثانيه|الثالثه|الرابعه|الخامسه)/);if(m)return ORD[m[1]];m=norm(raw).match(/(\d+)\s*(?:من|فى|في)?\s*بدايه التاريخ/);return null};
 const toks=t=>new Set(norm(t).replace(/[^\u0600-\u06FFa-z0-9\s]/g," ").split(/\s+/).filter(w=>w.length>2&&!["الحلقه","بدايه","التاريخ","shorts"].includes(w)));
 function jac(a,b){let i=0;a.forEach(x=>b.has(x)&&i++);return i/(a.size+b.size-i||1)}
 function renderFB(fbRows){
@@ -327,14 +329,14 @@ function renderFB(fbRows){
   const used=new Set();const pairs=[];const fbOnly=[];
   for(const f of fb){let best=null,bs=0;const fe=epOf(f.t),ft=toks(f.t);
     for(const y of ytAll){if(used.has(y))continue;const ye=epOf(y[M.title]);let sc=0;
-      if(fe!=null&&ye!=null&&/التاريخ/.test(norm(f.t)+norm(y[M.title])))sc=fe===ye?1:0;else sc=jac(ft,toks(y[M.title]));
+      if(fe!=null&&ye!=null&&/تاريخ/.test(norm(f.t))&&/تاريخ/.test(norm(y[M.title])))sc=fe===ye?1:0;else sc=jac(ft,toks(y[M.title]));
       if(sc>bs){bs=sc;best=y}}
     if(best&&bs>=.5){used.add(best);pairs.push({f,y:best})}else fbOnly.push(f)}
   const ytOnly=ytAll.filter(y=>!used.has(y));
   $("fbsrc").textContent=`${fb.length} منشور فيسبوك · ${pairs.length} مطابق`;
   const sf=pairs.reduce((a,p)=>a+p.f.v,0),sy=pairs.reduce((a,p)=>a+p.y[M.views],0);
   $("fbsum").innerHTML=pairs.length?`<div class="ins ${sf>sy?"warn":"ok"}">على نفس الحلقات (${pairs.length}): فيسبوك <b>${fmt(sf)}</b> مشاهدة مقابل يوتيوب <b>${fmt(sy)}</b>${sy?` (الفرق ${(sf/sy).toFixed(1)}×)`:""}.</div>`:'<div class="ins warn">لم أستطع مطابقة أي منشور فيسبوك مع فيديو يوتيوب بالعنوان.</div>';
-  const rows=[...pairs.map(p=>({t:p.y[M.title],f:p.f.v,y:p.y[M.views],fi:p.f.i,fl:p.f.l,yl:M.likes?p.y[M.likes]:NaN})),...fbOnly.map(f=>({t:f.t,f:f.v,y:null,fi:f.i,fl:f.l,yl:NaN,only:"فيسبوك فقط"}))];
+  const rows=[...pairs.map(p=>({t:p.y[M.title],f:p.f.v,y:p.y[M.views],fi:p.f.i,fl:p.f.l,yl:M.likes?p.y[M.likes]:NaN})),...fbOnly.map(f=>({t:/no text content/i.test(f.t)?"منشور فيسبوك بدون نص ("+(f.d||"")+")":f.t,f:f.v,y:null,fi:f.i,fl:f.l,yl:NaN,only:"فيسبوك فقط"}))];
   const nm=x=>x==null||x===""||isNaN(x)?"-":fmt(x);
   $("fbtab").innerHTML="<tr><th>الحلقة</th><th>فيسبوك</th><th>يوتيوب</th><th>الفرق</th><th>إعجاب فيسبوك</th><th>إعجاب يوتيوب</th></tr>"+rows.map(r=>`<tr><td>${esc(r.t)}${r.only?` <span class="tag">${r.only}</span>`:""}</td><td><b>${nm(r.f)}</b></td><td><b>${nm(r.y)}</b></td><td>${r.y?(r.f/r.y).toFixed(1)+"×":"-"}</td><td>${nm(r.fl)}</td><td>${nm(r.yl)}</td></tr>`).join("");
   (S.fbch||[]).forEach(c=>c.destroy());S.fbch=[];$("fbchart").innerHTML='<div class="chart"><h3>المشاهدات لكل حلقة: فيسبوك مقابل يوتيوب</h3><canvas></canvas></div>';
