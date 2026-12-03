@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>محلل البيانات</title>
+<style>
+:root{--bg:#0f172a;--card:#fff;--ink:#0f172a;--mut:#64748b;--pri:#2563eb;--ok:#16a34a;--warn:#d97706;--bad:#dc2626;--line:#e2e8f0}
+*{box-sizing:border-box}
+body{margin:0;font-family:Tahoma,"Segoe UI",Arial,sans-serif;background:#f1f5f9;color:var(--ink)}
+header{background:var(--bg);color:#fff;padding:16px 24px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+header h1{margin:0;font-size:22px}
+header small{color:#94a3b8}
+main{max-width:1200px;margin:0 auto;padding:20px}
+.card{background:var(--card);border-radius:12px;padding:18px;margin-bottom:18px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.card h2{margin:0 0 12px;font-size:18px}
+#drop{border:2px dashed #94a3b8;border-radius:12px;padding:36px;text-align:center;cursor:pointer;background:#f8fafc}
+#drop.over{background:#dbeafe;border-color:var(--pri)}
+button{background:var(--pri);color:#fff;border:0;border-radius:8px;padding:9px 16px;font:inherit;cursor:pointer}
+button.sec{background:#e2e8f0;color:var(--ink)}
+button:hover{opacity:.9}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.kpi{background:#f8fafc;border:1px solid var(--line);border-radius:10px;padding:12px}
+.kpi b{display:block;font-size:24px;color:var(--pri)}
+.kpi span{color:var(--mut);font-size:13px}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:right;white-space:nowrap}
+th{background:#f8fafc;position:sticky;top:0}
+.scroll{overflow:auto;max-height:340px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px}
+.chart{border:1px solid var(--line);border-radius:10px;padding:10px}
+.chart h3{margin:0 0 6px;font-size:14px;color:var(--mut)}
+canvas{max-height:260px}
+.ins{padding:9px 12px;border-radius:8px;margin:6px 0;border-right:4px solid var(--pri);background:#eff6ff}
+.ins.warn{border-color:var(--warn);background:#fffbeb}
+.ins.bad{border-color:var(--bad);background:#fef2f2}
+.ins.ok{border-color:var(--ok);background:#f0fdf4}
+input[type=text],select{font:inherit;padding:9px;border:1px solid #cbd5e1;border-radius:8px}
+#q{flex:1;min-width:240px}
+.chip{display:inline-block;background:#e2e8f0;border-radius:99px;padding:4px 12px;margin:3px;cursor:pointer;font-size:13px}
+.tag{border-radius:6px;padding:2px 8px;font-size:12px;background:#e2e8f0}
+.hide{display:none}
+#ans{margin-top:12px}
+label.opt{display:flex;gap:6px;align-items:center}
+@media(max-width:640px){main{padding:10px}.card{padding:12px}header{padding:12px}header h1{font-size:18px}.grid{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,1fr)}.kpi b{font-size:20px}#vmap{display:block;margin-top:6px;white-space:normal}header .row button{padding:7px 10px;font-size:13px}table{font-size:12px}th,td{white-space:normal}.scroll{max-height:260px}#q{min-width:0;width:100%}}
+@media print{header,#drop,.noprint,button{display:none!important}.card{box-shadow:none;break-inside:avoid}body{background:#fff}}
+</style>
+</head>
+<body>
+<header><div><h1>📊 محلل البيانات</h1><small>كل شيء يعمل داخل متصفحك، ملفاتك لا تُرفع لأي مكان</small></div>
+<div class="row noprint"><button id="btnReal">بيانات قنواتي</button><button class="sec" id="btnVid">فيديوهات تجريبية</button><button class="sec" id="btnSample">مبيعات تجريبية</button></div></header>
+<main>
+<div class="card noprint"><div id="drop">اسحب ملف إحصائيات الفيديوهات (YouTube Studio / TikTok / Facebook CSV أو Excel) هنا أو اضغط للاختيار<input id="file" type="file" accept=".csv,.tsv,.txt,.xlsx,.xls" class="hide"></div></div>
+<div id="vid" class="hide">
+ <div class="card"><h2>🎬 تحليل أداء الفيديوهات <span class="tag" id="vmap"></span></h2><div class="kpis" id="vkpis"></div></div>
+ <div class="card"><h2>🧭 ماذا نصنع بعد ذلك؟ (توصيات)</h2><div id="vrec"></div></div>
+ <div class="card"><h2>📊 ما الذي ينجح</h2><div class="grid" id="vcharts"></div></div>
+ <div class="card"><h2>🏆 الأفضل والأضعف</h2><div class="grid"><div><h3>أعلى 5</h3><table id="vtop"></table></div><div><h3>أضعف 5</h3><table id="vbot"></table></div></div>
+  <div class="row noprint" style="margin-top:12px"><span>قارن:</span><select id="cmpA"></select><select id="cmpB"></select><button id="btnCmp" class="sec">قارن</button></div><div id="cmpOut"></div></div>
+ <div class="card noprint"><h2>🔌 ربط مصادر البيانات</h2><div class="ins">CSV/Excel من YouTube Studio (تحليلات ← متقدم ← تصدير)، من TikTok Studio، ومن Meta Business Suite. الأداة تتعرف على الأعمدة العربية والإنجليزية تلقائيا. API الرسمي لقناتك يحتاج مفتاحا من حسابك (مجاني) ولم يتم ربطه بعد.</div></div>
+</div>
+<div id="app" class="hide">
+ <div class="card"><h2>ملخص الملف <span id="fname" class="tag"></span></h2><div class="kpis" id="kpis"></div>
+  <div class="row noprint" style="margin-top:14px">
+   <label class="opt"><input type="checkbox" id="oDup" checked> حذف الصفوف المكررة</label>
+   <label class="opt"><input type="checkbox" id="oFill" checked> ملء الفراغات (الرقمي بالوسيط، والنصي بالأكثر تكرارا)</label>
+   <label class="opt"><input type="checkbox" id="oOut"> استبعاد القيم الشاذة من الرسوم</label>
+   <button id="btnClean">تنظيف وتحديث</button></div>
+  <div id="cleanLog" style="margin-top:10px"></div></div>
+ <div class="card"><h2>🔍 أهم النتائج</h2><div id="insights"></div></div>
+ <div class="card noprint"><h2>💬 اسأل بياناتك بالعربي</h2>
+  <div class="row"><input type="text" id="q" placeholder="مثال: إجمالي الإجمالي حسب المدينة"><button id="btnAsk">اسأل</button></div>
+  <div id="chips"></div><div id="ans"></div></div>
+ <div class="card"><h2>📈 رسوم تلقائية</h2><div class="grid" id="charts"></div></div>
+ <div class="card"><h2>🚨 القيم الشاذة</h2><div id="anoms"></div></div>
+ <div class="card"><h2>🧾 وصف الأعمدة</h2><div class="scroll"><table id="prof"></table></div></div>
+ <div class="card"><h2>🔗 الارتباط بين الأعمدة الرقمية</h2><div id="corr"></div></div>
+ <div class="card"><h2>👀 معاينة البيانات</h2><div class="scroll"><table id="prev"></table></div></div>
+ <div class="card noprint"><h2>⬇️ تصدير</h2><div class="row"><button id="btnXlsx">تقرير Excel</button><button id="btnPdf">تقرير PDF (طباعة)</button><button class="sec" id="btnCsv">البيانات النظيفة CSV</button></div></div>
+</div>
+</main>
+<script src="vendor/papaparse.min.js"></script>
+<script src="vendor/xlsx.full.min.js"></script>
+<script src="vendor/chart.umd.js"></script>
+<script src="app.js"></script>
+</body></html>
