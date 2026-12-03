@@ -54,7 +54,7 @@ function readFile(f){
   }else Papa.parse(f,{header:true,skipEmptyLines:true,dynamicTyping:false,complete:r=>load(r.data,f.name)});
 }
 function load(rows,name){
-  S.name=name;S.raw=rows.map(r=>{const o={};for(const k in r)o[String(k).trim()]=r[k];return o});
+  $("fbcard")&&$("fbcard").classList.add("hide");S.name=name;S.raw=rows.map(r=>{const o={};for(const k in r)o[String(k).trim()]=r[k];return o});
   S.cols=Object.keys(S.raw[0]||{});
   clean();
   $("fname").textContent=name;$("app").classList.remove("hide");
@@ -312,3 +312,35 @@ function loadReal(){
   }).catch(()=>{});
 }
 loadReal();
+
+/* ---------- Facebook vs YouTube ---------- */
+const FM={title:/عنوان|title|caption|text|post|منشور|وصف/i,views:/مشاهد|views|plays/i,impr:/ظهور|impression|reach|وصول/i,likes:/اعجاب|إعجاب|like|reaction|تفاعل/i,comments:/تعليق|comment/i,date:/تاريخ|date/i,time:/وقت|time|ساعة|hour/i};
+function fbMap(cols){const m={},u=new Set();for(const k of ["title","views","impr","likes","comments","date","time"]){const c=cols.find(c=>!u.has(c)&&FM[k].test(c));if(c){m[k]=c;u.add(c)}}return m}
+const epOf=t=>{const m=String(t).replace(/[٠-٩]/g,d=>AR_DIG.indexOf(d)).match(/(?:الحلقه|الحلقة|episode|ep\.?)\s*(\d+)/i);return m?+m[1]:null};
+const toks=t=>new Set(norm(t).replace(/[^\u0600-\u06FFa-z0-9\s]/g," ").split(/\s+/).filter(w=>w.length>2&&!["الحلقه","بدايه","التاريخ","shorts"].includes(w)));
+function jac(a,b){let i=0;a.forEach(x=>b.has(x)&&i++);return i/(a.size+b.size-i||1)}
+function renderFB(fbRows){
+  const card=$("fbcard");if(!fbRows||!fbRows.length||!S.V){card.classList.add("hide");return}
+  const cols=Object.keys(fbRows[0]);const F=fbMap(cols);if(!F.title||!F.views){card.classList.add("hide");return}
+  card.classList.remove("hide");const M=S.V;const ytAll=S.rows.filter(r=>r[M.title]&&r[M.views]!=="");
+  const fb=fbRows.map(r=>({t:String(r[F.title]||"").trim(),v:num(r[F.views]),i:F.impr?num(r[F.impr]):NaN,l:F.likes?num(r[F.likes]):NaN,c:F.comments?num(r[F.comments]):NaN,d:F.date?r[F.date]:""})).filter(x=>x.t&&!isNaN(x.v));
+  const used=new Set();const pairs=[];const fbOnly=[];
+  for(const f of fb){let best=null,bs=0;const fe=epOf(f.t),ft=toks(f.t);
+    for(const y of ytAll){if(used.has(y))continue;const ye=epOf(y[M.title]);let sc=0;
+      if(fe!=null&&ye!=null&&/التاريخ/.test(norm(f.t)+norm(y[M.title])))sc=fe===ye?1:0;else sc=jac(ft,toks(y[M.title]));
+      if(sc>bs){bs=sc;best=y}}
+    if(best&&bs>=.5){used.add(best);pairs.push({f,y:best})}else fbOnly.push(f)}
+  const ytOnly=ytAll.filter(y=>!used.has(y));
+  $("fbsrc").textContent=`${fb.length} منشور فيسبوك · ${pairs.length} مطابق`;
+  const sf=pairs.reduce((a,p)=>a+p.f.v,0),sy=pairs.reduce((a,p)=>a+p.y[M.views],0);
+  $("fbsum").innerHTML=pairs.length?`<div class="ins ${sf>sy?"warn":"ok"}">على نفس الحلقات (${pairs.length}): فيسبوك <b>${fmt(sf)}</b> مشاهدة مقابل يوتيوب <b>${fmt(sy)}</b>${sy?` (الفرق ${(sf/sy).toFixed(1)}×)`:""}.</div>`:'<div class="ins warn">لم أستطع مطابقة أي منشور فيسبوك مع فيديو يوتيوب بالعنوان.</div>';
+  const rows=[...pairs.map(p=>({t:p.y[M.title],f:p.f.v,y:p.y[M.views],fi:p.f.i,fl:p.f.l,yl:M.likes?p.y[M.likes]:NaN})),...fbOnly.map(f=>({t:f.t,f:f.v,y:null,fi:f.i,fl:f.l,yl:NaN,only:"فيسبوك فقط"}))];
+  const nm=x=>x==null||x===""||isNaN(x)?"-":fmt(x);
+  $("fbtab").innerHTML="<tr><th>الحلقة</th><th>فيسبوك</th><th>يوتيوب</th><th>الفرق</th><th>إعجاب فيسبوك</th><th>إعجاب يوتيوب</th></tr>"+rows.map(r=>`<tr><td>${esc(r.t)}${r.only?` <span class="tag">${r.only}</span>`:""}</td><td><b>${nm(r.f)}</b></td><td><b>${nm(r.y)}</b></td><td>${r.y?(r.f/r.y).toFixed(1)+"×":"-"}</td><td>${nm(r.fl)}</td><td>${nm(r.yl)}</td></tr>`).join("");
+  (S.fbch||[]).forEach(c=>c.destroy());S.fbch=[];$("fbchart").innerHTML='<div class="chart"><h3>المشاهدات لكل حلقة: فيسبوك مقابل يوتيوب</h3><canvas></canvas></div>';
+  const pr=rows.filter(r=>r.y!=null);
+  S.fbch.push(new Chart($("fbchart").querySelector("canvas"),{type:"bar",data:{labels:pr.map(r=>{const e=epOf(r.t);return e?"حلقة "+e:r.t.slice(0,14)}),datasets:[{label:"فيسبوك",data:pr.map(r=>r.f),backgroundColor:"#2563eb"},{label:"يوتيوب",data:pr.map(r=>r.y),backgroundColor:"#dc2626"}]},options:{animation:false}}));
+  S.fbSummary={pairs:pairs.length,sf,sy};
+}
+function loadFB(){fetch("data/facebook.csv?"+Date.now()).then(r=>{if(!r.ok)throw 0;return r.text()}).then(t=>{S.fbRows=Papa.parse(t.replace(/^\ufeff/,""),{header:true,skipEmptyLines:true}).data.map(r=>{const o={};for(const k in r)o[k.trim()]=r[k];return o});renderFB(S.fbRows)}).catch(()=>{})}
+$("btnReal").onclick=()=>{loadReal();setTimeout(loadFB,1000)};setTimeout(loadFB,1200);
